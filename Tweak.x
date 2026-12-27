@@ -1221,40 +1221,32 @@ static CMSampleBufferRef _create_photo_buffer(CMSampleBufferRef original) {
 %ctor {
     @autoreleasepool {
         NSString *bundleID   = [[NSBundle mainBundle] bundleIdentifier];
-        NSString *bundlePath = [[NSBundle mainBundle] bundlePath] ?: @"";
+        NSString *proc       = NSProcessInfo.processInfo.processName ?: @"";
         NSFileManager *fm    = [NSFileManager defaultManager];
 
         // ---- kill switches: no hooks at all if any of these files exist ----
         if ([fm fileExistsAtPath:@"/var/mobile/Library/Preferences/com.apple.avfoundation.cs.disabled"] ||
             [fm fileExistsAtPath:@"/var/mobile/Library/Preferences/com.apple.avfoundation.cs.off"]) {
-            NSLog(@"[VirtualCamPro] kill switch present — skip init in %@", bundleID ?: @"(nil)");
+            NSLog(@"[VirtualCamPro] kill switch present — skip init in %@", bundleID ?: proc);
             return;
         }
 
-        // ---- install hooks only in real user app processes ----
-        // The class filter matches many processes (backboardd, mediaserverd,
-        // applecamerad, SpringBoard, ...). The anti-jailbreak NSFileManager hook
-        // makes /var/jb invisible — in a system daemon that breaks the jailbreak
-        // and SpringBoard (device hangs at the Dopamine logo). So:
-        //   * SpringBoard            -> never
-        //   * system daemons / apps  -> never (except Camera, useful for testing)
-        //   * apps living in jbroot  -> never (Sileo/NewTerm/Filza must see the real FS)
-        //   * Dopamine               -> never
-        BOOL isApp          = bundleID.length > 0;
-        BOOL isSystemApp    = [bundleID hasPrefix:@"com.apple."];
-        BOOL allowSystemApp = [bundleID isEqualToString:@"com.apple.camera"];
-        BOOL isSpringBoard  = [bundleID isEqualToString:@"com.apple.springboard"];
-        BOOL isJBApp        = ([bundlePath rangeOfString:@"/var/jb/"].location != NSNotFound) ||
-                              ([bundlePath rangeOfString:@".jbroot"].location != NSNotFound);
-        BOOL isDopamine     = [bundleID hasPrefix:@"org.coolstar"] ||
-                              [bundleID localizedCaseInsensitiveContainsString:@"dopamine"];
-
-        if (!isApp || isSpringBoard || isJBApp || isDopamine ||
-            (isSystemApp && !allowSystemApp)) {
-            NSLog(@"[VirtualCamPro] no init in %@ (app=%d system=%d jbApp=%d sb=%d)",
-                  bundleID ?: @"(nil)", (int)isApp, (int)isSystemApp, (int)isJBApp, (int)isSpringBoard);
+        // ---- only the three processes from AVFCameraSupport.plist ----
+        // This is exactly the filter of the known-good NDIVCam build:
+        //   Bundles:     com.apple.camera
+        //   Executables: mediaserverd, applecamerad
+        // The previous class-based filter injected the dylib into almost every
+        // process (SpringBoard, backboardd, ...) and the anti-jailbreak
+        // NSFileManager hook (hides /var/jb) then broke the jailbreak →
+        // device hung at the Dopamine logo.
+        BOOL isCameraApp  = [bundleID isEqualToString:@"com.apple.camera"];
+        BOOL isMediaSrv   = [proc isEqualToString:@"mediaserverd"];
+        BOOL isAppleCamD  = [proc isEqualToString:@"applecamerad"];
+        if (!(isCameraApp || isMediaSrv || isAppleCamD)) {
+            NSLog(@"[VirtualCamPro] no init in %@ (proc=%@)", bundleID ?: @"(nil)", proc);
             return;
         }
+        BOOL isDaemon = isMediaSrv || isAppleCamD;
 
         _check_debugger();
 
@@ -1284,8 +1276,12 @@ static CMSampleBufferRef _create_photo_buffer(CMSampleBufferRef original) {
             if ([[_b7k lowercaseString] hasPrefix:@"ndi:"]) _ndiMode = YES;
         }
 
-        NSLog(@"[VirtualCamPro] init in %@ (enabled=%d antiDetect=%d ndi=%d)",
-              bundleID, (int)_a9x, (int)_antiDetect, (int)_ndiMode);
+        // In the system camera daemons the anti-jailbreak NSFileManager hook is
+        // dangerous (it hides /var/jb) — the known-good build never had it there.
+        if (isDaemon) _antiDetect = NO;
+
+        NSLog(@"[VirtualCamPro] init in %@/%@ (enabled=%d antiDetect=%d ndi=%d daemon=%d)",
+              bundleID ?: @"(nil)", proc, (int)_a9x, (int)_antiDetect, (int)_ndiMode, (int)isDaemon);
         %init;
     }
 }

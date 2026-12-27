@@ -308,3 +308,17 @@ Kill switch — if either file exists, the tweak does nothing:
 
 Prefs key `antiDetect` (default YES) disables the NSFileManager/`canOpenURL`
 anti-jailbreak bypass for verification apps if it interferes with something.
+
+## 14.9.2 — filter fix (Dopamine hang)
+
+The injection filter is back to the known-good NDIVCam one:
+
+    Bundles:     com.apple.camera
+    Executables: mediaserverd, applecamerad     (Mode = Any)
+
+Previously a class filter (`AVCaptureSession` / `AVCaptureDevice` /
+`AVCaptureVideoPreviewLayer`) injected the dylib into almost every process
+(SpringBoard, backboardd, daemons, apps); together with the anti-jailbreak
+`NSFileManager` hook (hides `/var/jb`) that broke the jailbreak and the device
+hung at the Dopamine logo. `%ctor` now accepts only those three processes and
+forces `antiDetect = NO` inside mediaserverd / applecamerad.
