@@ -1050,12 +1050,10 @@ static CMSampleBufferRef _create_photo_buffer(CMSampleBufferRef original) {
     @try {
         if ([self respondsToSelector:@selector(resolvedSettings)]) {
             AVCaptureResolvedPhotoSettings *settings = [self resolvedSettings];
-            if (@available(iOS 17.0, *)) {
-                if ([settings respondsToSelector:@selector(photoDimensions)]) {
-                    CMVideoDimensions dimensions = [settings photoDimensions];
-                    width = (size_t)dimensions.width;
-                    height = (size_t)dimensions.height;
-                }
+            if ([settings respondsToSelector:@selector(photoDimensions)]) {
+                CMVideoDimensions dimensions = [settings photoDimensions];
+                width = (size_t)dimensions.width;
+                height = (size_t)dimensions.height;
             }
         }
     } @catch (NSException *exception) {
