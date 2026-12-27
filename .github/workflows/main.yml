@@ -118,8 +118,10 @@ jobs:
           cp -f "$NEWLD" "$OLDTC/ld.lld" && chmod +x "$OLDTC/ld.lld" || true
           echo "LD_LIBRARY_PATH=/tmp/newtc/linux/iphone/lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
           git clone --recursive --depth 1 https://github.com/roothide/theos.git "$HOME/roothide-theos"
-          cp -a "$HOME/theos/toolchain" "$HOME/roothide-theos/toolchain" 2>/dev/null || true
-          cp -a "$HOME/theos/sdks" "$HOME/roothide-theos/sdks" 2>/dev/null || true
+          rm -rf "$HOME/roothide-theos/toolchain" "$HOME/roothide-theos/sdks"
+          cp -a "$HOME/theos/toolchain" "$HOME/roothide-theos/toolchain"
+          cp -a "$HOME/theos/sdks" "$HOME/roothide-theos/sdks"
+          ls "$HOME/roothide-theos/sdks" | head -3
           echo "THEOS=$HOME/roothide-theos" >> "$GITHUB_ENV"
       - name: Build (roothide, linux theos)
         run: |
