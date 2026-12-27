@@ -1,6 +1,6 @@
 # 📹 VCAM - Virtual Camera for iOS
 
-Standalone RTSP/HLS Virtual Camera for iOS 14.0+
+Standalone RTSP/HLS/NDI Virtual Camera for iOS 14.0+
 
 **Version:** 71.1.0  
 **Status:** ✅ Production Ready  
@@ -10,7 +10,7 @@ Standalone RTSP/HLS Virtual Camera for iOS 14.0+
 
 ## 🎯 Overview
 
-iOS Jailbreak tweak that replaces the system camera with a virtual camera streaming from RTSP/HLS sources. Perfect for:
+iOS Jailbreak tweak that replaces the system camera with a virtual camera streaming from RTSP/HLS or NDI sources. Perfect for:
 - Video testing in camera apps
 - Stream integration into iOS apps
 - Camera simulation for development
@@ -20,6 +20,7 @@ iOS Jailbreak tweak that replaces the system camera with a virtual camera stream
 ## ✨ Features
 
 - ✅ **RTSP & HLS Support** - Multiple streaming protocols
+- ✅ **NDI Support** - Live frames from NDI streams (receiver daemon `ndivcamrecv` + shared-memory bridge; pick a source in Settings → NDIVCam)
 - ✅ **Full Camera Emulation** - Flash, torch, focus modes
 - ✅ **EXIF Spoofing** - Realistic photo metadata
 - ✅ **Anti-Detection** - Jailbreak detection bypass
@@ -245,6 +246,11 @@ make package FINALPACKAGE=1
 - Initial public release
 - RTSP/HLS streaming support
 - Anti-detection features
+
+### fork additions
+- **NDI support**: NDI receiver daemon (`ndivcamrecv`, arm64) + `ndi/NDIVBridge` shared-memory bridge, NDI source selection UI (`ndivprefs/`), `ndiEnabled` / `streamURL=ndi:...` config
+- realistic still photos (Lanczos aspect-fill, EXIF orientation, JPEG 0.95)
+- dual package scheme: rootless + roothide
 - EXIF spoofing
 
 ---
