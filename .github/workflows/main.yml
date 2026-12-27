@@ -67,8 +67,14 @@ jobs:
           bash /tmp/install-theos.sh
           # newer LLVM toolchain (objc_msgSend selector stubs are unsupported by the old ld64.lld)
           sudo apt-get install -y libtinfo6
-          rm -rf "$HOME/theos/toolchain/linux"
-          curl -fsSL --retry 5 --retry-delay 2 https://github.com/L1ghtmann/llvm-project/releases/download/main-update_3-eabca92/iOSToolchain-x86_64.tar.xz -o /tmp/iostc.tar.xz && tar -xJf /tmp/iostc.tar.xz -C "$HOME/theos/toolchain/"
+          # keep the working old toolchain for compiling, but swap in the 2026 ld64.lld
+          # (the old lld lacks ObjC selector stubs needed to link libndi_ios.a)
+          curl -fsSL --retry 5 --retry-delay 2 https://github.com/L1ghtmann/llvm-project/releases/download/main-update_3-eabca92/iOSToolchain-x86_64.tar.xz -o /tmp/iostc.tar.xz
+          mkdir -p /tmp/newtc && tar -xJf /tmp/iostc.tar.xz -C /tmp/newtc
+          NEWLD=$(find /tmp/newtc -name 'ld64.lld' | head -1)
+          OLDTC=$(find "$HOME/theos/toolchain" -path '*linux/iphone/bin*' -name 'clang' | head -1 | xargs dirname)
+          echo "new ld: $NEWLD / old toolchain bin: $OLDTC"
+          cp -f "$NEWLD" "$OLDTC/ld64.lld" && chmod +x "$OLDTC/ld64.lld"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
       - name: Build (rootless, linux theos)
         run: |
@@ -91,8 +97,14 @@ jobs:
           curl -fsSL --retry 5 --retry-delay 2 https://raw.githubusercontent.com/theos/theos/master/bin/install-theos -o /tmp/install-theos.sh
           bash /tmp/install-theos.sh
           sudo apt-get install -y libtinfo6
-          rm -rf "$HOME/theos/toolchain/linux"
-          curl -fsSL --retry 5 --retry-delay 2 https://github.com/L1ghtmann/llvm-project/releases/download/main-update_3-eabca92/iOSToolchain-x86_64.tar.xz -o /tmp/iostc.tar.xz && tar -xJf /tmp/iostc.tar.xz -C "$HOME/theos/toolchain/"
+          # keep the working old toolchain for compiling, but swap in the 2026 ld64.lld
+          # (the old lld lacks ObjC selector stubs needed to link libndi_ios.a)
+          curl -fsSL --retry 5 --retry-delay 2 https://github.com/L1ghtmann/llvm-project/releases/download/main-update_3-eabca92/iOSToolchain-x86_64.tar.xz -o /tmp/iostc.tar.xz
+          mkdir -p /tmp/newtc && tar -xJf /tmp/iostc.tar.xz -C /tmp/newtc
+          NEWLD=$(find /tmp/newtc -name 'ld64.lld' | head -1)
+          OLDTC=$(find "$HOME/theos/toolchain" -path '*linux/iphone/bin*' -name 'clang' | head -1 | xargs dirname)
+          echo "new ld: $NEWLD / old toolchain bin: $OLDTC"
+          cp -f "$NEWLD" "$OLDTC/ld64.lld" && chmod +x "$OLDTC/ld64.lld"
           git clone --recursive --depth 1 https://github.com/roothide/theos.git "$HOME/roothide-theos"
           cp -a "$HOME/theos/toolchain" "$HOME/roothide-theos/toolchain" 2>/dev/null || true
           cp -a "$HOME/theos/sdks" "$HOME/roothide-theos/sdks" 2>/dev/null || true
