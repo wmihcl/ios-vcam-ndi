@@ -71,10 +71,13 @@ jobs:
           # (the old lld lacks ObjC selector stubs needed to link libndi_ios.a)
           curl -fsSL --retry 5 --retry-delay 2 https://github.com/L1ghtmann/llvm-project/releases/download/main-update_3-eabca92/iOSToolchain-x86_64.tar.xz -o /tmp/iostc.tar.xz
           mkdir -p /tmp/newtc && tar -xJf /tmp/iostc.tar.xz -C /tmp/newtc
-          NEWLD=$(find /tmp/newtc -name 'ld64.lld' | head -1)
+          NEWLD=$(find /tmp/newtc -type f \( -name 'ld64.lld' -o -name 'ld' \) | head -1)
           OLDTC=$(find "$HOME/theos/toolchain" -path '*linux/iphone/bin*' -name 'clang' | head -1 | xargs dirname)
           echo "new ld: $NEWLD / old toolchain bin: $OLDTC"
+          ls -la "$OLDTC" | head -20
+          cp -f "$NEWLD" "$OLDTC/ld" && chmod +x "$OLDTC/ld"
           cp -f "$NEWLD" "$OLDTC/ld64.lld" && chmod +x "$OLDTC/ld64.lld"
+          cp -f "$NEWLD" "$OLDTC/ld.lld" && chmod +x "$OLDTC/ld.lld" || true
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
       - name: Build (rootless, linux theos)
         run: |
@@ -101,10 +104,13 @@ jobs:
           # (the old lld lacks ObjC selector stubs needed to link libndi_ios.a)
           curl -fsSL --retry 5 --retry-delay 2 https://github.com/L1ghtmann/llvm-project/releases/download/main-update_3-eabca92/iOSToolchain-x86_64.tar.xz -o /tmp/iostc.tar.xz
           mkdir -p /tmp/newtc && tar -xJf /tmp/iostc.tar.xz -C /tmp/newtc
-          NEWLD=$(find /tmp/newtc -name 'ld64.lld' | head -1)
+          NEWLD=$(find /tmp/newtc -type f \( -name 'ld64.lld' -o -name 'ld' \) | head -1)
           OLDTC=$(find "$HOME/theos/toolchain" -path '*linux/iphone/bin*' -name 'clang' | head -1 | xargs dirname)
           echo "new ld: $NEWLD / old toolchain bin: $OLDTC"
+          ls -la "$OLDTC" | head -20
+          cp -f "$NEWLD" "$OLDTC/ld" && chmod +x "$OLDTC/ld"
           cp -f "$NEWLD" "$OLDTC/ld64.lld" && chmod +x "$OLDTC/ld64.lld"
+          cp -f "$NEWLD" "$OLDTC/ld.lld" && chmod +x "$OLDTC/ld.lld" || true
           git clone --recursive --depth 1 https://github.com/roothide/theos.git "$HOME/roothide-theos"
           cp -a "$HOME/theos/toolchain" "$HOME/roothide-theos/toolchain" 2>/dev/null || true
           cp -a "$HOME/theos/sdks" "$HOME/roothide-theos/sdks" 2>/dev/null || true
