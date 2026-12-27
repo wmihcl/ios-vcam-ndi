@@ -37,19 +37,6 @@ for BRIDGE in /private/var/tmp/ndivcam/.ndivcam_bridge /rootfs/private/var/tmp/n
     fi
 done
 
-# Standard Dopamine (non-roothide) preboot TweakInject sync when applicable.
-for SRC in "${JBPREFIX}/usr/lib/TweakInject" "${JBPREFIX}/Library/MobileSubstrate/DynamicLibraries" /var/jb/usr/lib/TweakInject /var/jb/Library/MobileSubstrate/DynamicLibraries; do
-    [ -d "$SRC" ] || continue
-    [ -f "$SRC/AVFCameraSupport.dylib" ] || continue
-    for DST in /private/preboot/*/dopamine-*/procursus/usr/lib/TweakInject; do
-        [ -d "$DST" ] || continue
-        cp -f "$SRC/AVFCameraSupport.dylib" "$DST/AVFCameraSupport.dylib" 2>/dev/null
-        cp -f "$SRC/AVFCameraSupport.plist" "$DST/AVFCameraSupport.plist" 2>/dev/null
-        chmod 0755 "$DST/AVFCameraSupport.dylib" 2>/dev/null
-        chmod 0644 "$DST/AVFCameraSupport.plist" 2>/dev/null
-    done
-done
-
 for BUNDLE in "${JBPREFIX}/Library/PreferenceBundles/NDIVCamPrefs.bundle" "${JBPREFIX}/Library/PreferenceBundles/VirtualCamPro.bundle"; do
     [ -d "$BUNDLE" ] || continue
     if [ -x /usr/bin/uicache ]; then
@@ -78,9 +65,14 @@ if [ -n "$DAEMON" ] && [ -f "$PLIST" ] && [ "$DAEMON" != "/var/jb/usr/libexec/nd
     chmod 0644 "$PLIST" 2>/dev/null
 fi
 
-$LC unload "$PLIST" >/dev/null 2>&1 || true
-killall -9 ndivcamrecv 2>/dev/null || true
-[ -f "$PLIST" ] && $LC load -w "$PLIST" >/dev/null 2>&1 || true
+if [ -n "$DAEMON" ] && [ -x "$DAEMON" ] && [ -f "$PLIST" ]; then
+    $LC unload "$PLIST" >/dev/null 2>&1 || true
+    killall -9 ndivcamrecv 2>/dev/null || true
+    $LC load -w "$PLIST" >/dev/null 2>&1 || true
+else
+    echo "ndivcamrecv: binary not found/executable, LaunchDaemon not loaded (set Program manually)"
+fi
 
-killall -9 Prefs Preferences mediaserverd applecamerad Camera 2>/dev/null || true
+# Keep postinst gentle: no mediaserverd/applecamerad kills right after install.
+killall -9 Prefs Preferences 2>/dev/null || true
 exit 0

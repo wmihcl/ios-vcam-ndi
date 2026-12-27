@@ -291,3 +291,20 @@ MIT License - See LICENSE file for details
 
 *Last updated: May 26, 2026*
 
+## Safety (14.9.1)
+
+Hooks are installed **only in real user apps**. The tweak is matched by classes
+(`AVCaptureSession` / `AVCaptureDevice` / `AVCaptureVideoPreviewLayer`), so the filter
+sees many processes — but SpringBoard, system daemons (backboardd, mediaserverd,
+applecamerad, ...), apps living inside the jailbreak prefix (Sileo/NewTerm/Filza)
+and Dopamine are skipped. This prevents the anti-jailbreak `NSFileManager` hook from
+hiding `/var/jb` from system processes (device could hang at the Dopamine logo).
+`com.apple.camera` is allowed so the spoof can be checked in Apple Camera.
+
+Kill switch — if either file exists, the tweak does nothing:
+
+    /var/mobile/Library/Preferences/com.apple.avfoundation.cs.disabled
+    /var/mobile/Library/Preferences/com.apple.avfoundation.cs.off
+
+Prefs key `antiDetect` (default YES) disables the NSFileManager/`canOpenURL`
+anti-jailbreak bypass for verification apps if it interferes with something.

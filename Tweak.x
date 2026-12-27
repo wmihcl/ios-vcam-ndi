@@ -37,6 +37,11 @@ static id _e1p = nil;
 static NSMutableDictionary *_f8q = nil;
 static BOOL _initialized = NO;
 
+// Anti-jailbreak-detection hooks switch (prefs key "antiDetect", default YES).
+// They make NSFileManager lie about /var/jb etc. — safe for user apps, fatal for
+// system processes, so _antiDetect is only applied in user app processes.
+static BOOL _antiDetect = YES;
+
 // NDI frame source (ndivcamrecv daemon -> shared-memory bridge). When _ndiMode is
 // YES the frames come from NDIVBridge instead of the HTTP/HLS stream adapter.
 static BOOL _ndiMode = NO;
@@ -74,6 +79,7 @@ static void _anti_hook_check(void) {
 %hook NSFileManager
 
 - (BOOL)fileExistsAtPath:(NSString *)path {
+    if (!_antiDetect) return %orig;
     static NSArray *blockedPaths = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -114,6 +120,7 @@ static void _anti_hook_check(void) {
 }
 
 - (BOOL)isReadableFileAtPath:(NSString *)path {
+    if (!_antiDetect) return %orig;
     static NSArray *blockedPaths = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -139,6 +146,7 @@ static void _anti_hook_check(void) {
 %hook UIApplication
 
 - (BOOL)canOpenURL:(NSURL *)url {
+    if (!_antiDetect) return %orig;
     NSString *scheme = url.scheme.lowercaseString;
     static NSArray *blockedSchemes = nil;
     static dispatch_once_t onceToken;
@@ -1212,37 +1220,72 @@ static CMSampleBufferRef _create_photo_buffer(CMSampleBufferRef original) {
 
 %ctor {
     @autoreleasepool {
-        _check_debugger();
-        
-        NSString *bundleID = [[NSBundle mainBundle] bundleIdentifier];
-        NSString *springboardPrefix = _xdec("\x21\x2d\x2f\x6c\x23\x32\x32\x2e\x27\x6c\x31\x32\x30\x2b\x2c\x25\x20\x2d\x23\x30\x26", 0x42);
-        
-        if (bundleID && ![bundleID hasPrefix:springboardPrefix]) {
-            // Obfuscated preference path
-            NSString *prefPath = _xdec("\x6d\x34\x23\x30\x6d\x2f\x2d\x20\x2b\x2e\x27\x6d\x0e\x2b\x20\x30\x23\x30\x3b\x6d\x12\x30\x27\x24\x27\x30\x27\x2c\x21\x27\x31\x6d\x21\x2d\x2f\x6c\x23\x32\x32\x2e\x27\x6c\x23\x34\x24\x2d\x37\x2c\x26\x23\x36\x2b\x2d\x2c\x6c\x21\x31\x6c\x32\x2e\x2b\x31\x36", 0x42);
-            NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:prefPath];
-            
-            if (prefs) {
-                NSString *enabledKey = _xdec("\x27\x2c\x23\x20\x2e\x27\x26", 0x42);
-                NSString *streamKey = _xdec("\x31\x36\x30\x27\x23\x2f\x17\x10\x0e", 0x42);
-                
-                if (prefs[enabledKey]) {
-                    _a9x = [prefs[enabledKey] boolValue];
-                }
-                NSString *sourceURL = prefs[streamKey];
-                if (sourceURL.length > 0) _b7k = [sourceURL copy];
+        NSString *bundleID   = [[NSBundle mainBundle] bundleIdentifier];
+        NSString *bundlePath = [[NSBundle mainBundle] bundlePath] ?: @"";
+        NSFileManager *fm    = [NSFileManager defaultManager];
 
-                // NDI source: explicit ndiEnabled switch or an ndi: streamURL.
-                if (prefs[@"ndiEnabled"] != nil) {
-                    _ndiPrefKeySeen = YES;
-                    _ndiMode = [prefs[@"ndiEnabled"] boolValue];
-                }
-                if ([[_b7k lowercaseString] hasPrefix:@"ndi:"]) _ndiMode = YES;
+        // ---- kill switches: no hooks at all if any of these files exist ----
+        if ([fm fileExistsAtPath:@"/var/mobile/Library/Preferences/com.apple.avfoundation.cs.disabled"] ||
+            [fm fileExistsAtPath:@"/var/mobile/Library/Preferences/com.apple.avfoundation.cs.off"]) {
+            NSLog(@"[VirtualCamPro] kill switch present — skip init in %@", bundleID ?: @"(nil)");
+            return;
+        }
+
+        // ---- install hooks only in real user app processes ----
+        // The class filter matches many processes (backboardd, mediaserverd,
+        // applecamerad, SpringBoard, ...). The anti-jailbreak NSFileManager hook
+        // makes /var/jb invisible — in a system daemon that breaks the jailbreak
+        // and SpringBoard (device hangs at the Dopamine logo). So:
+        //   * SpringBoard            -> never
+        //   * system daemons / apps  -> never (except Camera, useful for testing)
+        //   * apps living in jbroot  -> never (Sileo/NewTerm/Filza must see the real FS)
+        //   * Dopamine               -> never
+        BOOL isApp          = bundleID.length > 0;
+        BOOL isSystemApp    = [bundleID hasPrefix:@"com.apple."];
+        BOOL allowSystemApp = [bundleID isEqualToString:@"com.apple.camera"];
+        BOOL isSpringBoard  = [bundleID isEqualToString:@"com.apple.springboard"];
+        BOOL isJBApp        = ([bundlePath rangeOfString:@"/var/jb/"].location != NSNotFound) ||
+                              ([bundlePath rangeOfString:@".jbroot"].location != NSNotFound);
+        BOOL isDopamine     = [bundleID hasPrefix:@"org.coolstar"] ||
+                              [bundleID localizedCaseInsensitiveContainsString:@"dopamine"];
+
+        if (!isApp || isSpringBoard || isJBApp || isDopamine ||
+            (isSystemApp && !allowSystemApp)) {
+            NSLog(@"[VirtualCamPro] no init in %@ (app=%d system=%d jbApp=%d sb=%d)",
+                  bundleID ?: @"(nil)", (int)isApp, (int)isSystemApp, (int)isJBApp, (int)isSpringBoard);
+            return;
+        }
+
+        _check_debugger();
+
+        // Obfuscated preference path
+        NSString *prefPath = _xdec("\x6d\x34\x23\x30\x6d\x2f\x2d\x20\x2b\x2e\x27\x6d\x0e\x2b\x20\x30\x23\x30\x3b\x6d\x12\x30\x27\x24\x27\x30\x27\x2c\x21\x27\x31\x6d\x21\x2d\x2f\x6c\x23\x32\x32\x2e\x27\x6c\x23\x34\x24\x2d\x37\x2c\x26\x23\x36\x2b\x2d\x2c\x6c\x21\x31\x6c\x32\x2e\x2b\x31\x36", 0x42);
+        NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:prefPath];
+
+        if (prefs) {
+            NSString *enabledKey = _xdec("\x27\x2c\x23\x20\x2e\x27\x26", 0x42);
+            NSString *streamKey  = _xdec("\x31\x36\x30\x27\x23\x2f\x17\x10\x0e", 0x42);
+
+            if (prefs[enabledKey]) {
+                _a9x = [prefs[enabledKey] boolValue];
+            }
+            NSString *sourceURL = prefs[streamKey];
+            if (sourceURL.length > 0) _b7k = [sourceURL copy];
+
+            if (prefs[@"antiDetect"] != nil) {
+                _antiDetect = [prefs[@"antiDetect"] boolValue];
             }
 
-            // Init hooks silently
-            %init;
+            // NDI source: explicit ndiEnabled switch or an ndi: streamURL.
+            if (prefs[@"ndiEnabled"] != nil) {
+                _ndiPrefKeySeen = YES;
+                _ndiMode = [prefs[@"ndiEnabled"] boolValue];
+            }
+            if ([[_b7k lowercaseString] hasPrefix:@"ndi:"]) _ndiMode = YES;
         }
+
+        NSLog(@"[VirtualCamPro] init in %@ (enabled=%d antiDetect=%d ndi=%d)",
+              bundleID, (int)_a9x, (int)_antiDetect, (int)_ndiMode);
+        %init;
     }
 }
-
