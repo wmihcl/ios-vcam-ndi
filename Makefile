@@ -26,7 +26,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = AVFCameraSupport
 
 AVFCameraSupport_FILES = Tweak.x AVAssetStreamAdapter.m AntiDetection.x RuntimeProtection.x ndi/NDIVBridge.m
-AVFCameraSupport_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -O3 -fvisibility=hidden -ffunction-sections -fdata-sections -I$(THEOS_PROJECT_DIR)/ndi
+AVFCameraSupport_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -I$(THEOS_PROJECT_DIR)/ndi
 AVFCameraSupport_FRAMEWORKS = UIKit AVFoundation CoreMedia CoreVideo QuartzCore CoreGraphics CoreImage Foundation CoreLocation ImageIO MobileCoreServices Accelerate
 AVFCameraSupport_LDFLAGS = -Wl,-dead_strip
 AVFCameraSupport_INSTALL_PATH = /Library/MobileSubstrate/DynamicLibraries

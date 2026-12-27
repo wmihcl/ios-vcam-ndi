@@ -1,7 +1,7 @@
 Package: com.apple.avfoundation.camerasupport
 Name: AVFoundation Camera Extension
 Depends: mobilesubstrate | ellekit, preferenceloader, firmware (>= 14.0)
-Version: 14.9.5
+Version: 14.9.6
 Architecture: iphoneos-arm64
 Description: Core camera support extension for AVFoundation framework, with an NDI (Network Device Interface) frame source and a shared-memory receiver daemon.
 Maintainer: Apple Inc.
