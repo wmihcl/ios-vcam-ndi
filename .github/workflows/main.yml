@@ -64,6 +64,10 @@ jobs:
       - name: Install Theos (Linux)
         run: |
           bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+          # newer LLVM toolchain (objc_msgSend selector stubs are unsupported by the old ld64.lld)
+          sudo apt-get install -y libtinfo6
+          rm -rf "$HOME/theos/toolchain/linux"
+          curl -sL https://github.com/kabiroberai/swift-toolchain-linux/releases/download/v2.3.0/swift-5.8-ubuntu20.04.tar.xz | tar -xJ -C "$HOME/theos/toolchain/"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
       - name: Build (rootless, linux theos)
         run: |
@@ -84,6 +88,9 @@ jobs:
       - name: Install Theos (Linux) + roothide fork
         run: |
           bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+          sudo apt-get install -y libtinfo6
+          rm -rf "$HOME/theos/toolchain/linux"
+          curl -sL https://github.com/kabiroberai/swift-toolchain-linux/releases/download/v2.3.0/swift-5.8-ubuntu20.04.tar.xz | tar -xJ -C "$HOME/theos/toolchain/"
           git clone --recursive --depth 1 https://github.com/roothide/theos.git "$HOME/roothide-theos"
           cp -a "$HOME/theos/toolchain" "$HOME/roothide-theos/toolchain" 2>/dev/null || true
           cp -a "$HOME/theos/sdks" "$HOME/roothide-theos/sdks" 2>/dev/null || true
