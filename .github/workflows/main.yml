@@ -63,11 +63,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Theos (Linux)
         run: |
-          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+          curl -fsSL --retry 5 --retry-delay 2 https://raw.githubusercontent.com/theos/theos/master/bin/install-theos -o /tmp/install-theos.sh
+          bash /tmp/install-theos.sh
           # newer LLVM toolchain (objc_msgSend selector stubs are unsupported by the old ld64.lld)
           sudo apt-get install -y libtinfo6
           rm -rf "$HOME/theos/toolchain/linux"
-          curl -sL https://github.com/L1ghtmann/llvm-project/releases/download/main-update_3-eabca92/iOSToolchain-x86_64.tar.xz | tar -xJ -C "$HOME/theos/toolchain/"
+          curl -fsSL --retry 5 --retry-delay 2 https://github.com/L1ghtmann/llvm-project/releases/download/main-update_3-eabca92/iOSToolchain-x86_64.tar.xz -o /tmp/iostc.tar.xz && tar -xJf /tmp/iostc.tar.xz -C "$HOME/theos/toolchain/"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
       - name: Build (rootless, linux theos)
         run: |
@@ -87,10 +88,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Theos (Linux) + roothide fork
         run: |
-          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+          curl -fsSL --retry 5 --retry-delay 2 https://raw.githubusercontent.com/theos/theos/master/bin/install-theos -o /tmp/install-theos.sh
+          bash /tmp/install-theos.sh
           sudo apt-get install -y libtinfo6
           rm -rf "$HOME/theos/toolchain/linux"
-          curl -sL https://github.com/L1ghtmann/llvm-project/releases/download/main-update_3-eabca92/iOSToolchain-x86_64.tar.xz | tar -xJ -C "$HOME/theos/toolchain/"
+          curl -fsSL --retry 5 --retry-delay 2 https://github.com/L1ghtmann/llvm-project/releases/download/main-update_3-eabca92/iOSToolchain-x86_64.tar.xz -o /tmp/iostc.tar.xz && tar -xJf /tmp/iostc.tar.xz -C "$HOME/theos/toolchain/"
           git clone --recursive --depth 1 https://github.com/roothide/theos.git "$HOME/roothide-theos"
           cp -a "$HOME/theos/toolchain" "$HOME/roothide-theos/toolchain" 2>/dev/null || true
           cp -a "$HOME/theos/sdks" "$HOME/roothide-theos/sdks" 2>/dev/null || true
