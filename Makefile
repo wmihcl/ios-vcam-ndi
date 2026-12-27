@@ -15,7 +15,7 @@ THEOS_PACKAGE_SCHEME ?= rootless
 # The NDI SDK static library only ships an arm64 slice, so all NDI code lives in the
 # separate daemon subproject (arm64 executable, theos builds its own ARCHS).
 TARGET = iphone:clang:latest:14.0
-ARCHS = arm64 arm64e
+ARCHS = arm64
 
 export ARCHS
 export TARGET
