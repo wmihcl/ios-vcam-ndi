@@ -3,7 +3,7 @@ on: [push, workflow_dispatch]
 
 jobs:
   build-rootless:
-    runs-on: macos-14
+    runs-on: macos-13
     steps:
       - uses: actions/checkout@v4
       - name: Setup Theos (rootless)
@@ -30,7 +30,7 @@ jobs:
           path: packages/*.deb
 
   build-roothide:
-    runs-on: macos-14
+    runs-on: macos-13
     steps:
       - uses: actions/checkout@v4
       - name: Setup Theos (roothide fork, provides the roothide package scheme)
