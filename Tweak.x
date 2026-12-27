@@ -1257,8 +1257,14 @@ static CMSampleBufferRef _create_photo_buffer(CMSampleBufferRef original) {
         NSString *prefPath = _xdec("\x6d\x34\x23\x30\x6d\x2f\x2d\x20\x2b\x2e\x27\x6d\x0e\x2b\x20\x30\x23\x30\x3b\x6d\x12\x30\x27\x24\x27\x30\x27\x2c\x21\x27\x31\x6d\x21\x2d\x2f\x6c\x23\x32\x32\x2e\x27\x6c\x23\x34\x24\x2d\x37\x2c\x26\x23\x36\x2b\x2d\x2c\x6c\x21\x31\x6c\x32\x2e\x2b\x31\x36", 0x42);
         NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:prefPath];
 
+        // Default OFF like the working NDIVCam: without a prefs file the camera
+        // must behave normally (previously _a9x defaulted to YES with a dead
+        // default stream URL -> black camera preview).
+        BOOL prefEnabledSet = NO;
+        _a9x = NO;
         if (prefs) {
             NSString *enabledKey = _xdec("\x27\x2c\x23\x20\x2e\x27\x26", 0x42);
+            prefEnabledSet = (prefs[enabledKey] != nil);
             NSString *streamKey  = _xdec("\x31\x36\x30\x27\x23\x2f\x17\x10\x0e", 0x42);
 
             if (prefs[enabledKey]) {
@@ -1277,6 +1283,7 @@ static CMSampleBufferRef _create_photo_buffer(CMSampleBufferRef original) {
                 _ndiMode = [prefs[@"ndiEnabled"] boolValue];
             }
             if ([[_b7k lowercaseString] hasPrefix:@"ndi:"]) _ndiMode = YES;
+            if (_ndiMode && !prefEnabledSet) _a9x = YES;
         }
 
         // In the system camera daemons the anti-jailbreak NSFileManager hook is
