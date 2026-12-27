@@ -62,6 +62,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Theos (Linux)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           curl -fsSL --retry 5 --retry-delay 2 https://raw.githubusercontent.com/theos/theos/master/bin/install-theos -o /tmp/install-theos.sh
           bash /tmp/install-theos.sh
@@ -96,6 +98,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Theos (Linux) + roothide fork
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           curl -fsSL --retry 5 --retry-delay 2 https://raw.githubusercontent.com/theos/theos/master/bin/install-theos -o /tmp/install-theos.sh
           bash /tmp/install-theos.sh
