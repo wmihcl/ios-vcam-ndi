@@ -31,7 +31,7 @@ AVFCameraSupport_FRAMEWORKS = UIKit AVFoundation CoreMedia CoreVideo QuartzCore 
 AVFCameraSupport_LDFLAGS = -Wl,-dead_strip
 AVFCameraSupport_INSTALL_PATH = /Library/MobileSubstrate/DynamicLibraries
 
-SUBPROJECTS += prefs ndivprefs daemon
+SUBPROJECTS += prefs ndivprefs daemon prefprobe
 
 include $(THEOS_MAKE_PATH)/tweak.mk
 include $(THEOS_MAKE_PATH)/aggregate.mk
