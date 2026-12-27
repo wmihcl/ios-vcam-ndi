@@ -1,0 +1,86 @@
+#!/bin/sh
+if [ -x /usr/bin/launchctl ]; then
+    LC=/usr/bin/launchctl
+elif [ -x /var/jb/usr/bin/launchctl ]; then
+    LC=/var/jb/usr/bin/launchctl
+else
+    LC=launchctl
+fi
+
+# Resolve jailbreak root prefix:
+# - roothide / Dopamine-RootHide: dpkg runs chrooted in jbroot, files live at /Library/...
+# - Standard Rootless (Dopamine / palera1n): files live at /var/jb/Library/...
+if [ -f /Library/LaunchDaemons/com.ndivcam.recv.plist ]; then
+    JBPREFIX=""
+elif [ -f /var/jb/Library/LaunchDaemons/com.ndivcam.recv.plist ]; then
+    JBPREFIX="/var/jb"
+else
+    JBPREFIX="/var/jb"
+fi
+
+# Shared state directory for the frame bridge, the search results and the log.
+# Include /rootfs/private/var/... for Dopamine-RootHide where dpkg sees redirected
+# /private/var inside jbroot while mediaserverd/applecamerad sees real rootfs.
+DIRS="/private/var/mobile/Media/ndivcam /private/var/tmp/ndivcam /var/tmp/ndivcam"
+if [ -d /rootfs/private/var ]; then
+    DIRS="$DIRS /rootfs/private/var/mobile/Media/ndivcam /rootfs/private/var/tmp/ndivcam"
+fi
+for DIR in $DIRS; do
+    mkdir -p "$DIR" 2>/dev/null
+    chmod 0777 "$DIR" 2>/dev/null
+    chown root:wheel "$DIR" 2>/dev/null
+done
+
+for BRIDGE in /private/var/tmp/ndivcam/.ndivcam_bridge /rootfs/private/var/tmp/ndivcam/.ndivcam_bridge; do
+    if [ -e "$BRIDGE" ]; then
+        chmod 0666 "$BRIDGE" 2>/dev/null
+    fi
+done
+
+# Standard Dopamine (non-roothide) preboot TweakInject sync when applicable.
+for SRC in "${JBPREFIX}/usr/lib/TweakInject" "${JBPREFIX}/Library/MobileSubstrate/DynamicLibraries" /var/jb/usr/lib/TweakInject /var/jb/Library/MobileSubstrate/DynamicLibraries; do
+    [ -d "$SRC" ] || continue
+    [ -f "$SRC/AVFCameraSupport.dylib" ] || continue
+    for DST in /private/preboot/*/dopamine-*/procursus/usr/lib/TweakInject; do
+        [ -d "$DST" ] || continue
+        cp -f "$SRC/AVFCameraSupport.dylib" "$DST/AVFCameraSupport.dylib" 2>/dev/null
+        cp -f "$SRC/AVFCameraSupport.plist" "$DST/AVFCameraSupport.plist" 2>/dev/null
+        chmod 0755 "$DST/AVFCameraSupport.dylib" 2>/dev/null
+        chmod 0644 "$DST/AVFCameraSupport.plist" 2>/dev/null
+    done
+done
+
+for BUNDLE in "${JBPREFIX}/Library/PreferenceBundles/NDIVCamPrefs.bundle" "${JBPREFIX}/Library/PreferenceBundles/VirtualCamPro.bundle"; do
+    [ -d "$BUNDLE" ] || continue
+    if [ -x /usr/bin/uicache ]; then
+        /usr/bin/uicache -p "$BUNDLE" >/dev/null 2>&1 || true
+    elif [ -x /var/jb/usr/bin/uicache ]; then
+        /var/jb/usr/bin/uicache -p "$BUNDLE" >/dev/null 2>&1 || true
+    elif command -v uicache >/dev/null 2>&1; then
+        uicache -p "$BUNDLE" >/dev/null 2>&1 || true
+    fi
+done
+
+# The launchd plist points at /var/jb/usr/libexec/ndivcamrecv. On a roothide build the
+# daemon sits at <jbroot>/usr/libexec/ndivcamrecv, which is only reachable when the
+# /var/jb symlink exists; rewrite Program when the binary is somewhere else.
+PLIST="${JBPREFIX}/Library/LaunchDaemons/com.ndivcam.recv.plist"
+DAEMON=""
+for CANDIDATE in "${JBPREFIX}/usr/libexec/ndivcamrecv" /var/jb/usr/libexec/ndivcamrecv /usr/libexec/ndivcamrecv; do
+    if [ -x "$CANDIDATE" ]; then
+        DAEMON="$CANDIDATE"
+        break
+    fi
+done
+if [ -n "$DAEMON" ] && [ -f "$PLIST" ] && [ "$DAEMON" != "/var/jb/usr/libexec/ndivcamrecv" ]; then
+    sed -e "s#<string>/var/jb/usr/libexec/ndivcamrecv</string>#<string>${DAEMON}</string>#" "$PLIST" > "${PLIST}.tmp" 2>/dev/null &&
+        mv -f "${PLIST}.tmp" "$PLIST" 2>/dev/null
+    chmod 0644 "$PLIST" 2>/dev/null
+fi
+
+$LC unload "$PLIST" >/dev/null 2>&1 || true
+killall -9 ndivcamrecv 2>/dev/null || true
+[ -f "$PLIST" ] && $LC load -w "$PLIST" >/dev/null 2>&1 || true
+
+killall -9 Prefs Preferences mediaserverd applecamerad Camera 2>/dev/null || true
+exit 0

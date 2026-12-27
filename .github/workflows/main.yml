@@ -1,13 +1,14 @@
 name: VCAM Build
 on: [push, workflow_dispatch]
+
 jobs:
-  build:
+  build-rootless:
     runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Theos
+      - name: Setup Theos (rootless)
         run: |
-          git clone --recursive https://github.com/theos/theos.git ~/theos
+          git clone --recursive --depth 1 https://github.com/theos/theos.git ~/theos
           echo "THEOS=~/theos" >> $GITHUB_ENV
       - name: Install dependencies
         run: brew install ldid xz
@@ -18,12 +19,39 @@ jobs:
           unzip -q master.zip
           mv sdks-master/*.sdk ~/theos/sdks/
           rm -rf master.zip sdks-master
-      - name: Build
+      - name: Build (rootless)
         run: |
           export THEOS=~/theos
-          make package FINALPACKAGE=1
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
-          name: VirtualCamPro_deb
+          name: VirtualCamPro_rootless_deb
+          path: packages/*.deb
+
+  build-roothide:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Theos (roothide fork, provides the roothide package scheme)
+        run: |
+          git clone --recursive --depth 1 https://github.com/roothide/theos.git ~/theos
+          echo "THEOS=~/theos" >> $GITHUB_ENV
+      - name: Install dependencies
+        run: brew install ldid xz
+      - name: Install SDK
+        run: |
+          mkdir -p ~/theos/sdks
+          curl -L https://github.com/theos/sdks/archive/master.zip -o master.zip
+          unzip -q master.zip
+          mv sdks-master/*.sdk ~/theos/sdks/
+          rm -rf master.zip sdks-master
+      - name: Build (roothide)
+        run: |
+          export THEOS=~/theos
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: VirtualCamPro_roothide_deb
           path: packages/*.deb

@@ -29,6 +29,33 @@ iOS Jailbreak tweak that replaces the system camera with a virtual camera stream
 
 ---
 
+## NDI source (fork addition)
+
+The tweak can take its frames from an **NDI** stream instead of an RTSP/HLS URL.
+
+- `daemon/` — `ndivcamrecv` receiver daemon (arm64, `sdk/ndi/lib/libndi_ios.a`; the
+  NDI SDK static archive ships only an arm64 slice, so it cannot live in the
+  arm64e tweak). It publishes the newest frame into a shared-memory bridge.
+- `ndi/NDIVBridge.m` — the shared-memory bridge consumer/producer used by both the
+  tweak and the daemon.
+- `ndivprefs/` — Settings app panel (NDI source discovery/selection).
+- `Tweak.x` — when the preference key `ndiEnabled` is true, or `streamURL` starts
+  with `ndi:` (or an NDI bridge is already publishing), frames are copied out of
+  the newest bridge slot into a 32BGRA `CVPixelBuffer`. Otherwise the original
+  `AVAssetStreamAdapter` (RTSP / HLS / MJPEG) path is used unchanged.
+- Still photos are rendered at the capture buffer's own geometry from the largest
+  NDI slot with a Lanczos-3 aspect-fill and a light sharpen (EXIF orientation
+  pre-transform kept), instead of handing the raw stream frame to the app.
+
+Build both package schemes:
+
+```
+make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless   # /var/jb
+make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide   # needs roothide/theos
+```
+
+---
+
 ## 📦 Installation
 
 ### Requirements:

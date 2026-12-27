@@ -1,0 +1,18 @@
+#!/bin/sh
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+    if [ -x /usr/bin/launchctl ]; then
+        LC=/usr/bin/launchctl
+    elif [ -x /var/jb/usr/bin/launchctl ]; then
+        LC=/var/jb/usr/bin/launchctl
+    else
+        LC=launchctl
+    fi
+    for PLIST in /Library/LaunchDaemons/com.ndivcam.recv.plist /var/jb/Library/LaunchDaemons/com.ndivcam.recv.plist; do
+        if [ -f "$PLIST" ]; then
+            $LC unload "$PLIST" >/dev/null 2>&1 || true
+        fi
+    done
+    killall -9 ndivcamrecv 2>/dev/null || true
+    killall -9 mediaserverd applecamerad Prefs Preferences Camera 2>/dev/null || true
+fi
+exit 0

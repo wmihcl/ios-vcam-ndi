@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.ndivcam.recv</string>
+	<!-- Program (not ProgramArguments): launchd then execs the binary directly, the
+	     same shape every other jailbreak daemon on the device uses. -->
+	<key>Program</key>
+	<string>/var/jb/usr/libexec/ndivcamrecv</string>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>5</integer>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>UserName</key>
+	<string>root</string>
+	<key>StandardOutPath</key>
+	<string>/private/var/tmp/ndivcam/daemon.out</string>
+	<key>StandardErrorPath</key>
+	<string>/private/var/tmp/ndivcam/daemon.err</string>
+	<!-- NOTE: launchd IGNORES these keys on iOS 15+. `launchctl print` reports
+	     `properties = partial import` and the process is pinned to the `daemon` jetsam
+	     category, whose per-process budget is a hard 6 MB (1500 pages). Attempts with
+	     JetsamMemoryLimit / JetsamMemoryLimitInMB / JetsamCategory / SoftResourceLimits
+	     all leave the printed limit at 6 MB.
+
+	     That 6 MB is not enough for an NDI receiver: creating a full-resolution receiver
+	     allocates uncompressed buffers past it, so jetsam SIGKILLed the daemon every few
+	     seconds and KeepAlive + ThrottleInterval 5 turned that into a 5-6 s death/restart
+	     cycle users saw as "the picture arrives 5-6 seconds late".
+
+	     The real fix lives in the binary: main.mm calls
+	     memorystatus_control(MEMORYSTATUS_CMD_SET_JETSAM_TASK_LIMIT, getpid(), 512, ...)
+	     at startup, which lifts the budget to 512 MB on this pid (needs the
+	     com.apple.private.memorystatus entitlement). -->
+	<key>JetsamProperties</key>
+	<dict>
+		<key>JetsamMemoryLimit</key>
+		<integer>1500</integer>
+		<key>JetsamPriority</key>
+		<integer>18</integer>
+	</dict>
+</dict>
+</plist>
