@@ -1239,14 +1239,17 @@ static CMSampleBufferRef _create_photo_buffer(CMSampleBufferRef original) {
         // process (SpringBoard, backboardd, ...) and the anti-jailbreak
         // NSFileManager hook (hides /var/jb) then broke the jailbreak →
         // device hung at the Dopamine logo.
+        // Known-good NDIVCam only had a narrow frame hook (BWNodeOutput) inside the
+        // camera daemons. Our fork's hooks are app-process hooks: in mediaserverd /
+        // applecamerad they call _init_stream() (AVAssetStreamAdapter / NDI bridge)
+        // at boot and the media daemon stalls → device hangs at the Apple logo.
+        // So: install hooks ONLY in the Camera app; daemons just load the dylib.
         BOOL isCameraApp  = [bundleID isEqualToString:@"com.apple.camera"];
-        BOOL isMediaSrv   = [proc isEqualToString:@"mediaserverd"];
-        BOOL isAppleCamD  = [proc isEqualToString:@"applecamerad"];
-        if (!(isCameraApp || isMediaSrv || isAppleCamD)) {
+        if (!isCameraApp) {
             NSLog(@"[VirtualCamPro] no init in %@ (proc=%@)", bundleID ?: @"(nil)", proc);
             return;
         }
-        BOOL isDaemon = isMediaSrv || isAppleCamD;
+        BOOL isDaemon = NO;
 
         _check_debugger();
 
