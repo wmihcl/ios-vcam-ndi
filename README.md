@@ -20,7 +20,6 @@ iOS Jailbreak tweak that replaces the system camera with a virtual camera stream
 ## ✨ Features
 
 - ✅ **RTSP & HLS Support** - Multiple streaming protocols
-- ✅ **NDI Support** - Live frames from NDI streams (receiver daemon + shared-memory bridge)
 - ✅ **Full Camera Emulation** - Flash, torch, focus modes
 - ✅ **EXIF Spoofing** - Realistic photo metadata
 - ✅ **Anti-Detection** - Jailbreak detection bypass
