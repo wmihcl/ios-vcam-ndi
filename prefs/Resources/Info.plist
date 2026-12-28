@@ -20,5 +20,7 @@
     <string>1.0</string>
     <key>MinimumOSVersion</key>
     <string>14.0</string>
+    <key>NSPrincipalClass</key>
+    <string>VCPRootListController</string>
 </dict>
 </plist>
